@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ALL-ROUNDER // Respawn Point</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --void:#070a10;
+    --void-2:#0d1219;
+    --panel:#10161f;
+    --grass:#5CDB6A;
+    --grass-dim:#2f6b39;
+    --valo:#FF4655;
+    --cyan:#38E5FF;
+    --gold:#FFC94A;
+    --fog:#8fa3b0;
+    --white:#eef4f7;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--void);
+    color:var(--white);
+    font-family:'Rajdhani',sans-serif;
+    overflow-x:hidden;
+    cursor:default;
+    width:100%;
+  }
+  ::selection{background:var(--valo);color:var(--void);}
+  h1,h2,h3,.display{font-family:'Orbitron',sans-serif;}
+  .mono{font-family:'Share Tech Mono',monospace;}
+
+  /* scrollbar */
+  ::-webkit-scrollbar{width:10px;}
+  ::-webkit-scrollbar-track{background:var(--void);}
+  ::-webkit-scrollbar-thumb{background:linear-gradient(var(--grass),var(--valo));border-radius:6px;}
+
+  /* ---------- canvas backgrounds ---------- */
+  #bg-canvas{position:fixed;inset:0;z-index:0;width:100%;height:100%;}
+  .scanlines{
+    position:fixed;inset:0;z-index:2;pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 3px);
+    mix-blend-mode:overlay;
+  }
+  .vignette{position:fixed;inset:0;z-index:2;pointer-events:none;
+    box-shadow:inset 0 0 220px rgba(0,0,0,0.85);}
+
+  /* ---------- nav ---------- */
+  nav{
+    position:fixed;top:0;left:0;right:0;z-index:50;
+    display:flex;justify-content:space-between;align-items:center;
+    padding:22px 6vw;
+    background:linear-gradient(rgba(7,10,16,0.9),transparent);
+    backdrop-filter:blur(2px);
+  }
+  .logo{font-family:'Orbitron';font-weight:900;font-size:1.1rem;letter-spacing:3px;color:var(--white);}
+  .logo span{color:var(--grass);}
+  nav ul{list-style:none;display:flex;gap:38px;}
+  nav a{color:var(--fog);text-decoration:none;font-weight:600;letter-spacing:1px;font-size:.95rem;text-transform:uppercase;transition:color .25s;position:relative;}
+  nav a:hover{color:var(--cyan);}
+  nav a::after{content:'';position:absolute;left:0;bottom:-6px;height:2px;width:0;background:var(--valo);transition:width .25s;}
+  nav a:hover::after{width:100%;}
+
+  section{position:relative;z-index:5;width:100%;}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;
+    text-align:center;padding:0 5vw;position:relative;
+  }
+  .rank-tag{
+    font-family:'Share Tech Mono';color:var(--gold);letter-spacing:6px;font-size:.85rem;
+    border:1px solid rgba(255,201,74,0.4);padding:6px 18px;border-radius:2px;
+    background:rgba(255,201,74,0.06);margin-bottom:28px;
+    animation:pulse-border 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse-border{
+    0%,100%{box-shadow:0 0 0 rgba(255,201,74,0);}
+    50%{box-shadow:0 0 22px rgba(255,201,74,0.35);}
+  }
+  .hero h1{
+    font-size:clamp(3rem, 9vw, 7.5rem);
+    font-weight:900;line-height:0.95;
+    background:linear-gradient(90deg,var(--grass) 0%, var(--white) 45%, var(--valo) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 60px rgba(56,229,255,0.15);
+    letter-spacing:2px;
+    position:relative;
+  }
+  .glitch-wrap{position:relative;display:inline-block;}
+  .glitch-wrap::before, .glitch-wrap::after{
+    content:attr(data-text);position:absolute;top:0;left:0;width:100%;
+    background:linear-gradient(90deg,var(--grass),var(--white),var(--valo));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    opacity:0.8;
+  }
+  .glitch-wrap::before{animation:glitchTop 5s infinite linear; clip-path:inset(0 0 60% 0);}
+  .glitch-wrap::after{animation:glitchBot 6s infinite linear; clip-path:inset(60% 0 0 0);}
+  @keyframes glitchTop{0%,92%,100%{transform:translate(0,0);}93%{transform:translate(-4px,-2px);}95%{transform:translate(3px,1px);}97%{transform:translate(-2px,2px);}}
+  @keyframes glitchBot{0%,90%,100%{transform:translate(0,0);}91%{transform:translate(4px,2px);}94%{transform:translate(-3px,-1px);}97%{transform:translate(2px,-2px);}}
+
+  .hero .subtitle{
+    margin-top:26px;font-size:clamp(1.05rem,2vw,1.4rem);color:var(--fog);
+    max-width:640px;font-weight:500;letter-spacing:.5px;
+  }
+  .hero .subtitle b{color:var(--cyan);font-weight:600;}
+
+  .scroll-cue{
+    position:absolute;bottom:38px;font-family:'Share Tech Mono';font-size:.75rem;letter-spacing:3px;color:var(--fog);
+    display:flex;flex-direction:column;align-items:center;gap:10px;
+  }
+  .scroll-cue .stick{width:2px;height:34px;background:linear-gradient(var(--grass),transparent);animation:cueMove 1.6s infinite;}
+  @keyframes cueMove{0%{opacity:0;transform:translateY(-6px);}50%{opacity:1;}100%{opacity:0;transform:translateY(10px);}}
+
+  /* floating blocks */
+  .block{
+    position:absolute;pointer-events:none;
+    background:linear-gradient(160deg,#4c8f52,#2f6b39 60%, #1f4a27);
+    box-shadow:inset -6px -8px 0 rgba(0,0,0,0.25), inset 6px 6px 0 rgba(255,255,255,0.08);
+    border-radius:3px;
+    animation:floatY 7s ease-in-out infinite;
+  }
+  @keyframes floatY{0%,100%{transform:translateY(0) rotate(0deg);}50%{transform:translateY(-26px) rotate(6deg);}}
+
+  /* ---------- SECTION HEADERS ---------- */
+  .eyebrow{
+    font-family:'Share Tech Mono';font-size:.8rem;letter-spacing:5px;color:var(--valo);
+    text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:12px;
+  }
+  .eyebrow::before{content:'';width:26px;height:1px;background:var(--valo);}
+  .section-title{font-size:clamp(2rem,4.5vw,3.4rem);font-weight:700;letter-spacing:1px;margin-bottom:20px;}
+  .section-wrap{max-width:1200px;margin:0 auto;padding:140px 6vw;}
+  .lede{max-width:680px;color:var(--fog);font-size:1.15rem;line-height:1.7;}
+
+  /* ---------- TWO WORLDS SPLIT ---------- */
+  .two-worlds{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-top:70px;
+    border:1px solid rgba(255,255,255,0.08);}
+  .world{
+    padding:50px 40px;position:relative;overflow:hidden;min-height:420px;
+    display:flex;flex-direction:column;justify-content:flex-end;
+    transition:transform .4s ease;
+  }
+  .world:hover{transform:translateY(-6px);}
+  .world.mc{background:radial-gradient(circle at 30% 20%, rgba(92,219,106,0.18), transparent 60%), var(--panel);
+    border-right:1px solid rgba(92,219,106,0.25);}
+  .world.val{background:radial-gradient(circle at 70% 20%, rgba(255,70,85,0.18), transparent 60%), var(--panel);}
+  .world-tag{font-family:'Share Tech Mono';letter-spacing:3px;font-size:.8rem;margin-bottom:14px;}
+  .world.mc .world-tag{color:var(--grass);}
+  .world.val .world-tag{color:var(--valo);}
+  .world h3{font-size:1.9rem;margin-bottom:12px;}
+  .world p{color:var(--fog);line-height:1.6;font-size:1.02rem;}
+  .world-icon{position:absolute;top:34px;right:34px;font-size:2.4rem;opacity:0.4;}
+  .stat-row{display:flex;gap:26px;margin-top:22px;}
+  .stat{font-family:'Share Tech Mono';}
+  .stat b{display:block;font-size:1.5rem;color:var(--white);}
+  .stat span{font-size:.72rem;color:var(--fog);letter-spacing:2px;}
+
+  /* ---------- TIMELINE (real chronology, so numbers earn their place) ---------- */
+  .timeline{margin-top:70px;position:relative;padding-left:40px;border-left:2px solid rgba(255,255,255,0.08);}
+  .t-item{position:relative;padding:0 0 60px 34px;}
+  .t-item:last-child{padding-bottom:0;}
+  .t-item::before{
+    content:attr(data-n);
+    position:absolute;left:-52px;top:-4px;
+    width:34px;height:34px;border-radius:50%;
+    background:var(--void-2);border:2px solid var(--cyan);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Share Tech Mono';font-size:.8rem;color:var(--cyan);
+  }
+  .t-item.active::before{border-color:var(--valo);color:var(--valo);box-shadow:0 0 18px rgba(255,70,85,0.5);}
+  .t-item h4{font-size:1.35rem;margin-bottom:8px;letter-spacing:.5px;}
+  .t-item p{color:var(--fog);line-height:1.65;max-width:600px;}
+  .t-item .when{font-family:'Share Tech Mono';font-size:.75rem;color:var(--gold);letter-spacing:2px;margin-bottom:6px;display:block;}
+
+  /* ---------- GALLERY ---------- */
+  .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:70px;}
+  .frame{
+    position:relative;border-radius:6px;overflow:hidden;aspect-ratio:3/4;
+    border:1px solid rgba(255,255,255,0.1);
+    background:var(--panel);
+    transform:rotate(var(--r,0deg));
+    transition:transform .35s ease, box-shadow .35s ease;
+  }
+  .frame:nth-child(1){--r:-2.5deg;}
+  .frame:nth-child(2){--r:1.5deg;}
+  .frame:nth-child(3){--r:-1deg;}
+  .frame:hover{transform:rotate(0deg) scale(1.04) translateY(-6px);box-shadow:0 20px 50px rgba(0,0,0,0.5), 0 0 0 1px var(--cyan);z-index:3;}
+  .frame img{width:100%;height:100%;object-fit:cover;filter:saturate(1.05) contrast(1.05);display:block;}
+  .frame .tag{
+    position:absolute;bottom:0;left:0;right:0;padding:14px 16px;
+    background:linear-gradient(0deg, rgba(7,10,16,0.92), transparent);
+    font-family:'Share Tech Mono';font-size:.72rem;letter-spacing:2px;color:var(--cyan);
+  }
+  .frame .corner{position:absolute;top:10px;right:10px;width:10px;height:10px;border-top:2px solid var(--valo);border-right:2px solid var(--valo);}
+
+  /* ---------- MUSIC / SAVE FILE ---------- */
+  .save-file{
+    margin-top:70px;
+    border:1px solid rgba(255,255,255,0.1);
+    background:linear-gradient(135deg, rgba(92,219,106,0.06), rgba(255,70,85,0.06));
+    padding:56px 6vw;
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:34px;
+    position:relative;overflow:hidden;
+  }
+  .save-file::before{
+    content:'';position:absolute;inset:0;opacity:.5;
+    background-image:linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size:36px 36px;
+  }
+  .save-info{position:relative;z-index:2;max-width:520px;}
+  .save-info .eyebrow{color:var(--cyan);}
+  .save-info .eyebrow::before{background:var(--cyan);}
+  .save-info h3{font-size:1.9rem;margin-bottom:12px;}
+  .save-info p{color:var(--fog);line-height:1.6;}
+
+  .play-btn{
+    position:relative;z-index:2;
+    font-family:'Orbitron';font-weight:700;letter-spacing:2px;
+    background:var(--void);color:var(--white);
+    border:2px solid var(--grass);
+    padding:20px 40px;border-radius:4px;font-size:1.05rem;
+    display:flex;align-items:center;gap:16px;cursor:pointer;
+    transition:all .25s ease;flex-shrink:0;
+  }
+  .play-btn:hover{
+    background:var(--grass);color:var(--void);
+    box-shadow:0 0 34px rgba(92,219,106,0.55);
+    transform:translateY(-3px);
+    border-color:var(--grass);
+  }
+  .play-btn .ico{width:14px;height:14px;position:relative;}
+  .play-btn .ico::before{
+    content:'';position:absolute;left:0;top:0;
+    border-style:solid;border-width:8px 0 8px 14px;border-color:transparent transparent transparent currentColor;
+  }
+  .play-btn.playing .ico::before{border-width:0;width:5px;height:16px;background:currentColor;box-shadow:9px 0 0 currentColor;}
+
+  #yt-holder{position:relative;z-index:2;width:0;height:0;overflow:hidden;}
+  #yt-holder iframe{width:1px;height:1px;}
+
+  .now-playing{
+    display:none;align-items:center;gap:10px;margin-top:14px;
+    font-family:'Share Tech Mono';font-size:.78rem;color:var(--grass);letter-spacing:2px;
+  }
+  .now-playing.show{display:flex;}
+  .bars{display:flex;gap:2px;align-items:flex-end;height:14px;}
+  .bars span{width:3px;background:var(--grass);animation:bar 1s infinite ease-in-out;}
+  .bars span:nth-child(1){height:40%;animation-delay:0s;}
+  .bars span:nth-child(2){height:100%;animation-delay:.15s;}
+  .bars span:nth-child(3){height:60%;animation-delay:.3s;}
+  .bars span:nth-child(4){height:80%;animation-delay:.45s;}
+  @keyframes bar{0%,100%{transform:scaleY(0.4);}50%{transform:scaleY(1);}}
+
+  /* ---------- FOOTER ---------- */
+  footer{
+    padding:60px 6vw 40px;text-align:center;color:var(--fog);
+    font-family:'Share Tech Mono';font-size:.8rem;letter-spacing:2px;
+    border-top:1px solid rgba(255,255,255,0.06);
+  }
+  footer span{color:var(--valo);}
+
+  @media(max-width:860px){
+    .two-worlds{grid-template-columns:1fr;}
+    .gallery{grid-template-columns:1fr;}
+    nav ul{display:none;}
+    .save-file{flex-direction:column;align-items:flex-start;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important;}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<div class="scanlines"></div>
+<div class="vignette"></div>
+
+<nav>
+  <div class="logo">ALL<span>&</span>ROUNDER</div>
+  <ul>
+    <li><a href="#worlds">Worlds</a></li>
+    <li><a href="#story">Story</a></li>
+    <li><a href="#gallery">Gallery</a></li>
+    <li><a href="#music">Save File</a></li>
+  </ul>
+</nav>
+
+<section class="hero" id="top">
+  <div class="rank-tag">STATUS: STUDY GRIND — ONLINE RARELY</div>
+  <h1 class="glitch-wrap" data-text="THE ALL-ROUNDER">
+    THE ALL-ROUNDER
+  </h1>
+  <p class="subtitle">Builder of worlds in <b>Minecraft</b>. Clutch player in <b>Valorant</b>.<br>Somewhere between the two, a kid who misses who he used to be.</p>
+  <div class="scroll-cue">SCROLL<div class="stick"></div></div>
+</section>
+
+<section id="worlds" class="section-wrap">
+  <div class="eyebrow">Two Servers, One Player</div>
+  <h2 class="section-title">He never picked a side</h2>
+  <p class="lede">Some players main one game their whole life. He never could. One night he's stacking cobblestone at 3am chasing diamonds, the next he's holding an angle on Bind with a Vandal, calling rotates like it's a full-time job. Different maps, same instinct: read the room, adapt, win.</p>
+
+  <div class="two-worlds">
+    <div class="world mc">
+      <div class="world-icon">⛏️</div>
+      <div class="world-tag">// MINECRAFT.SAVE</div>
+      <h3>The Builder</h3>
+      <p>Redstone farms at 2am. Bases nobody could find. A survival world older than most friendships, kept alive on muscle memory and old habits he can't quite let go of.</p>
+      <div class="stat-row">
+        <div class="stat"><b>1400+</b><span>HRS LOGGED</span></div>
+        <div class="stat"><b>∞</b><span>WORLDS BUILT</span></div>
+      </div>
+    </div>
+    <div class="world val">
+      <div class="world-icon">🎯</div>
+      <div class="world-tag">// VALORANT.EXE</div>
+      <h3>The Duelist</h3>
+      <p>First in, first to die, first to laugh about it. An all-rounder who can flex to whatever the team needs — entry, support, anchor — because he never had the luxury of only being good at one thing.</p>
+      <div class="stat-row">
+        <div class="stat"><b>ALL</b><span>ROLES PLAYED</span></div>
+        <div class="stat"><b>CLUTCH</b><span>REPUTATION</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="story" class="section-wrap">
+  <div class="eyebrow">Patch Notes: His Life</div>
+  <h2 class="section-title">The life he can't respawn into</h2>
+  <p class="lede">This isn't a highlight reel. It's the honest version — the one where the old life is still loading in the background, and the new one keeps interrupting it.</p>
+
+  <div class="timeline">
+    <div class="t-item">
+      <span class="when">BEFORE</span>
+      <h4>The golden era</h4>
+      <p>Every evening was free. Squad calls that ran past midnight, Minecraft worlds built block by block with people who felt like family, Valorant lobbies that never seemed to end. No deadlines, no pressure — just the game.</p>
+    </div>
+    <div class="t-item active">
+      <span class="when">NOW</span>
+      <h4>The busy season</h4>
+      <p>Studies took the wheel. Assignments, exams, and a schedule that doesn't leave room for a full match, let alone a full session. He still opens the game sometimes — just to look at the world he built — before closing it again.</p>
+    </div>
+    <div class="t-item">
+      <span class="when">THE PART THAT HURTS</span>
+      <h4>Missing it without being able to return</h4>
+      <p>He doesn't hate his life now. He just misses the old one — the freedom, the friends who were always online, the version of him with nothing but time. He knows he can't go back, not really. So he carries it quietly, and plays for an hour when he can steal one.</p>
+    </div>
+    <div class="t-item">
+      <span class="when">STILL TRUE</span>
+      <h4>The all-rounder never left</h4>
+      <p>Less time on the server doesn't mean less skill. When he does load in, it shows — the instincts are still there, sharp as ever. He's just playing a different, longer game right now: the one where studying wins the match.</p>
+    </div>
+  </div>
+</section>
+
+<section id="gallery" class="section-wrap">
+  <div class="eyebrow">Screenshot Folder</div>
+  <h2 class="section-title">Snapshots from the run</h2>
+  <p class="lede">A few frames pulled from his own gallery — proof that the old life was real, and still is, whenever he gets the chance to load back in.</p>
+
+  <div class="gallery">
+    <div class="frame">
+      <img src="https://cdn.discordapp.com/attachments/1329773862392565832/1523342105051791500/IMG_20260426_134901_311.jpg?ex=6a4bc264&is=6a4a70e4&hm=b713a6922df0cbfc362c5b8c5446ca9435ae5130288f500a7672af6a599a98b1&" alt="Player snapshot 1">
+      <div class="corner"></div>
+      <div class="tag">FILE_01.JPG</div>
+    </div>
+    <div class="frame">
+      <img src="https://cdn.discordapp.com/attachments/1329773862392565832/1523342104116330566/IMG_20260320_191712_136.jpg?ex=6a4bc263&is=6a4a70e3&hm=289d829f4e3fb0fac950248acfa419b11608a79a512352341318bcb8e0c159e9&" alt="Player snapshot 2">
+      <div class="corner"></div>
+      <div class="tag">FILE_02.JPG</div>
+    </div>
+    <div class="frame">
+      <img src="https://cdn.discordapp.com/attachments/1329773862392565832/1523342105936793741/IMG_20260517_215451_276.jpg?ex=6a4bc264&is=6a4a70e4&hm=3c97b3ac551c56b469314b474a7c4417f47efbbbf324e2dd52f0a802d25e605e&" alt="Player snapshot 3">
+      <div class="corner"></div>
+      <div class="tag">FILE_03.JPG</div>
+    </div>
+  </div>
+</section>
+
+<section id="music" class="section-wrap">
+  <div class="save-file">
+    <div class="save-info">
+      <div class="eyebrow">Load Old Save</div>
+      <h3>Press play to feel it again</h3>
+      <p>Some things bring the old life back for three and a half minutes at a time. Hit play — this one's for every player who misses their server but can't log back in full-time.</p>
+      <div class="now-playing" id="nowPlaying">
+        <div class="bars"><span></span><span></span><span></span><span></span></div>
+        NOW PLAYING — TRACK LOADED
+      </div>
+    </div>
+    <button class="play-btn" id="playBtn">
+      <span class="ico"></span>
+      <span id="btnLabel">START THE SONG</span>
+    </button>
+    <div id="yt-holder"></div>
+  </div>
+</section>
+
+<footer>
+  RESPAWN_POINT.EXE — BUILT FOR THE ALL-ROUNDER WHO MISSES <span>HIS OLD LIFE</span> BUT NEVER LOST HIS AIM
+</footer>
+
+<script>
+  // ---------------- Background canvas: drifting pixel particles + faint grid ----------------
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H;
+  function resize(){ W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight * document.body.scrollHeight / window.innerHeight; H = canvas.height = window.innerHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const particles = [];
+  const COUNT = 70;
+  const colors = ['#5CDB6A','#FF4655','#38E5FF','#FFC94A'];
+  for(let i=0;i<COUNT;i++){
+    particles.push({
+      x: Math.random()*window.innerWidth,
+      y: Math.random()*window.innerHeight,
+      s: Math.random()*3+1.5,
+      c: colors[Math.floor(Math.random()*colors.length)],
+      vy: Math.random()*0.35+0.08,
+      vx: (Math.random()-0.5)*0.2,
+      o: Math.random()*0.5+0.15
+    });
+  }
+
+  function drawGrid(){
+    ctx.strokeStyle = 'rgba(255,255,255,0.025)';
+    ctx.lineWidth = 1;
+    const gap = 46;
+    for(let x=0;x<window.innerWidth;x+=gap){
+      ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,window.innerHeight); ctx.stroke();
+    }
+    for(let y=0;y<window.innerHeight;y+=gap){
+      ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(window.innerWidth,y); ctx.stroke();
+    }
+  }
+
+  function tick(){
+    ctx.clearRect(0,0,window.innerWidth,window.innerHeight);
+    drawGrid();
+    particles.forEach(p=>{
+      p.y -= p.vy;
+      p.x += p.vx;
+      if(p.y < -10){ p.y = window.innerHeight+10; p.x = Math.random()*window.innerWidth; }
+      ctx.globalAlpha = p.o;
+      ctx.fillStyle = p.c;
+      ctx.fillRect(p.x, p.y, p.s, p.s);
+    });
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(tick);
+  }
+  tick();
+
+  // ---------------- Floating minecraft-ish blocks in hero ----------------
+  const hero = document.getElementById('top');
+  const blockCount = 10;
+  for(let i=0;i<blockCount;i++){
+    const b = document.createElement('div');
+    b.className = 'block';
+    const size = Math.random()*34+18;
+    b.style.width = size+'px';
+    b.style.height = size+'px';
+    b.style.left = Math.random()*94+'%';
+    b.style.top = Math.random()*80+10+'%';
+    b.style.animationDuration = (Math.random()*4+5)+'s';
+    b.style.animationDelay = (Math.random()*4)+'s';
+    b.style.opacity = Math.random()*0.5+0.3;
+    hero.appendChild(b);
+  }
+
+  // ---------------- YouTube player: play button starts the song ----------------
+  let ytPlayer = null;
+  let ytReady = false;
+  const tag = document.createElement('script');
+  tag.src = "https://www.youtube.com/iframe_api";
+  document.body.appendChild(tag);
+
+  window.onYouTubeIframeAPIReady = function(){
+    ytPlayer = new YT.Player('yt-holder', {
+      height: '1', width: '1',
+      videoId: 'gTFglUINRZE',
+      playerVars: { autoplay: 0, controls: 0 },
+      events: {
+        'onReady': function(){ ytReady = true; },
+        'onStateChange': onPlayerStateChange
+      }
+    });
+  };
+
+  const playBtn = document.getElementById('playBtn');
+  const btnLabel = document.getElementById('btnLabel');
+  const nowPlaying = document.getElementById('nowPlaying');
+  let isPlaying = false;
+
+  function onPlayerStateChange(e){
+    if(e.data === YT.PlayerState.PLAYING){
+      isPlaying = true;
+      playBtn.classList.add('playing');
+      btnLabel.textContent = 'PAUSE THE SONG';
+      nowPlaying.classList.add('show');
+    } else if(e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED){
+      isPlaying = false;
+      playBtn.classList.remove('playing');
+      btnLabel.textContent = 'START THE SONG';
+      nowPlaying.classList.remove('show');
+    }
+  }
+
+  playBtn.addEventListener('click', function(){
+    if(!ytReady){ btnLabel.textContent = 'LOADING...'; return; }
+    if(isPlaying){
+      ytPlayer.pauseVideo();
+    } else {
+      ytPlayer.playVideo();
+    }
+  });
+</script>
+
+</body>
+</html>
